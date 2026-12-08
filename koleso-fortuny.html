@@ -30,6 +30,7 @@
   --font-serif:Georgia,"Times New Roman",serif;
 }
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html{min-width:300px;overflow-x:hidden;background:#fff4e5;scrollbar-width:thin;scrollbar-color:#e7bd96 #fff4e5}
 body{
   margin:0;
@@ -454,6 +455,9 @@ h1 .accent svg{
 }
 @keyframes rowIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .option-row:hover{background:#fffdfa;border-color:rgba(242,122,43,.2)}
+.option-row.is-static{min-height:40px;padding:3px 12px 3px 11px}
+.option-row.is-static .option-swatch{cursor:default;pointer-events:none}
+.option-row.is-static .option-input{display:block;white-space:nowrap;overflow:hidden}
 .option-row:focus-within{
   background:#fffdfa;
   border-color:rgba(242,122,43,.45);
@@ -931,24 +935,24 @@ body.is-spinning .wheel-shell{box-shadow:0 42px 68px -24px rgba(131,64,21,.58),0
     <aside class="editor" id="editor" aria-labelledby="editorTitle">
       <div class="editor-head">
         <div>
-          <p class="panel-kicker">Настройка колеса</p>
-          <h2 id="editorTitle">Какие кружки?</h2>
+          <p class="panel-kicker">Банк кружков</p>
+          <h2 id="editorTitle">Кружки на колесе</h2>
         </div>
-        <div class="count-pill" aria-label="Количество вариантов"><strong id="optionCount">8</strong><span>/ 16</span></div>
+        <div class="count-pill" aria-label="Количество кружков"><strong id="optionCount">8</strong></div>
       </div>
-      <p class="panel-intro">Меняйте текст, добавляйте новые варианты и выбирайте цвет сектора. Всё сохранится на этом компьютере.</p>
+      <p class="panel-intro">Крути колесо — фортуна выберет, в какой кружок тебе идти.</p>
 
       <div class="options-list" id="optionsList" role="list" aria-label="Варианты на колесе"></div>
 
-      <button class="add-button" id="addBtn" type="button">
+      <button hidden class="add-button" id="addBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         Добавить вариант
       </button>
-      <p class="color-hint">Нажмите на цветной кружок, чтобы сменить цвет сектора.</p>
+      <p hidden class="color-hint">Нажмите на цветной кружок, чтобы сменить цвет сектора.</p>
 
-      <div class="panel-divider" aria-hidden="true"></div>
+      <div hidden class="panel-divider" aria-hidden="true"></div>
 
-      <label class="setting-row" for="autoRemove">
+      <label hidden class="setting-row" for="autoRemove">
         <span class="setting-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3V5M12 19V21M3 12H5M19 12H21M5.6 5.6L7 7M17 17L18.4 18.4M18.4 5.6L17 7M7 17L5.6 18.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg>
         </span>
@@ -962,7 +966,7 @@ body.is-spinning .wheel-shell{box-shadow:0 42px 68px -24px rgba(131,64,21,.58),0
         </span>
       </label>
 
-      <div class="panel-footer">
+      <div hidden class="panel-footer">
         <button class="reset-button" id="resetBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 9A8 8 0 1 1 4 14.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 4V9H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span id="resetLabel">Сбросить список</span>
@@ -1024,6 +1028,12 @@ body.is-spinning .wheel-shell{box-shadow:0 42px 68px -24px rgba(131,64,21,.58),0
     { name: 'Роза', value: '#ffc1c7' },
     { name: 'Коралл', value: '#ff9e86' }
   ];
+  /* ===================================================================
+     БАНК КРУЖКОВ
+     Только этот список попадает на колесо. На странице его менять нельзя:
+     добавить или убрать кружок = поправить список здесь и залить файл.
+     Максимум 16 кружков, минимум 2.
+     =================================================================== */
   const DEFAULT_TEXTS = [
     'Гончарное дело',
     'Кофейная игрушка',
@@ -1161,23 +1171,8 @@ body.is-spinning .wheel-shell{box-shadow:0 42px 68px -24px rgba(131,64,21,.58),0
     } catch (error) {
       saved = null;
     }
-
-    if (saved && Array.isArray(saved.options)) {
-      const restored = saved.options
-        .filter((item) => item && typeof item.text === 'string')
-        .map((item, index) => ({
-          id: uid(),
-          text: cleanText(item.text),
-          color: normalizeColor(item.color, index)
-        }))
-        .filter((item) => item.text.length > 0)
-        .slice(0, MAX_OPTIONS);
-
-      if (restored.length >= MIN_OPTIONS) options = restored;
-    }
-
-    if (options.length < MIN_OPTIONS) options = createDefaults();
-    autoRemove = Boolean(saved && saved.autoRemove);
+    options = createDefaults();
+    autoRemove = false;
     soundOn = !(saved && saved.sound === false);
   }
 
@@ -1404,56 +1399,21 @@ body.is-spinning .wheel-shell{box-shadow:0 42px 68px -24px rgba(131,64,21,.58),0
     el.optionsList.textContent = '';
     options.forEach((option, index) => {
       const row = document.createElement('div');
-      row.className = 'option-row';
+      row.className = 'option-row is-static';
       row.setAttribute('role', 'listitem');
       row.dataset.id = option.id;
       row.style.animationDelay = `${Math.min(index * 18, 120)}ms`;
 
-      const swatch = document.createElement('button');
-      swatch.type = 'button';
+      const swatch = document.createElement('span');
       swatch.className = 'option-swatch';
       swatch.style.setProperty('--swatch', option.color);
-      swatch.title = `Сменить цвет: ${colorName(option.color)}`;
-      swatch.setAttribute('aria-label', `Сменить цвет варианта ${index + 1}. Сейчас: ${colorName(option.color)}`);
-      swatch.addEventListener('click', () => changeColor(option.id, swatch));
+      swatch.setAttribute('aria-hidden', 'true');
 
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'option-input';
-      input.value = option.text;
-      input.maxLength = MAX_LENGTH;
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.setAttribute('aria-label', `Вариант ${index + 1}`);
-      input.addEventListener('input', () => {
-        option.text = input.value.slice(0, MAX_LENGTH);
-        scheduleDraw();
-        saveState();
-      });
-      input.addEventListener('blur', () => {
-        if (!option.text.trim()) {
-          option.text = `Вариант ${index + 1}`;
-          input.value = option.text;
-          scheduleDraw();
-          saveState();
-        }
-      });
-      input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          input.blur();
-        }
-      });
+      const label = document.createElement('span');
+      label.className = 'option-input';
+      label.textContent = option.text;
 
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'option-remove';
-      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7H19M9 7V5H15V7M8 7L9 19H15L16 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      remove.title = 'Удалить вариант';
-      remove.setAttribute('aria-label', `Удалить вариант ${index + 1}`);
-      remove.addEventListener('click', () => removeOption(option.id));
-
-      row.append(swatch, input, remove);
+      row.append(swatch, label);
       el.optionsList.append(row);
     });
 
